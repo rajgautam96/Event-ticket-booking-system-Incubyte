@@ -22,12 +22,17 @@ public class AuthService {
 
     public User register(String name, String email, String password) {
 
+        // Validate email format
+        if (!EmailValidator.isValid(email)) {
+            throw new IllegalArgumentException("Invalid email format");
+        }
+
+        // Check duplicate email
         if (userRepository.existsByEmail(email)) {
             throw new IllegalArgumentException("Email already registered");
         }
 
         User user = new User();
-
         user.setName(name);
         user.setEmail(email);
         user.setPassword(passwordEncoder.encode(password));
