@@ -75,4 +75,21 @@ class AuthServiceTest {
         verify(userRepository, never()).save(any(User.class));
     }
 
+    @Test
+    void shouldThrowExceptionWhenEmailFormatIsInvalid() {
+
+        // Arrange
+        String name = "Test User";
+        String email = "invalid-email";
+        String password = "password123";
+
+        // Act & Assert
+        assertThrows(IllegalArgumentException.class, () ->
+                authService.register(name, email, password)
+        );
+
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+
 }
