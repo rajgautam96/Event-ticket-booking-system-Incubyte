@@ -1,4 +1,3 @@
-
 package com.eventbooking.auth;
 
 import com.eventbooking.user.User;
@@ -12,6 +11,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.util.Optional;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -24,120 +25,114 @@ class AuthServiceTest {
     @Mock
     private PasswordEncoder passwordEncoder;
 
+    @Mock
+    private JwtService jwtService;
+
     @InjectMocks
     private AuthService authService;
 
     @Test
     void shouldRegisterUserWhenValidDetailsAreProvided() {
-
-        // Arrange
         String name = "Test User";
         String email = "test@gmail.com";
         String password = "password123";
 
+        when(passwordEncoder.encode(password)).thenReturn("encodedPassword");
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        when(passwordEncoder.encode(password))
-                .thenReturn("encodedPassword");
+        User registeredUser = authService.register(name, email, password);
 
-        when(userRepository.save(any(User.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
-
-        // Act
-        User registeredUser =
-                authService.register(name, email, password);
-
-        // Assert
         assertNotNull(registeredUser);
         assertEquals(name, registeredUser.getName());
         assertEquals(email, registeredUser.getEmail());
         assertEquals("encodedPassword", registeredUser.getPassword());
         assertEquals(Role.USER, registeredUser.getRole());
-
         verify(userRepository).save(any(User.class));
     }
 
     @Test
     void shouldThrowExceptionWhenEmailAlreadyExists() {
+        when(userRepository.existsByEmail("test@gmail.com")).thenReturn(true);
 
-        // Arrange
-        String name = "Another User";
-        String email = "test@gmail.com";
-        String password = "password123";
-
-        when(userRepository.existsByEmail(email)).thenReturn(true);
-
-        // Act & Assert
         assertThrows(IllegalArgumentException.class, () ->
-                authService.register(name, email, password)
+                authService.register("Another User", "test@gmail.com", "password123")
         );
-
-        verify(userRepository).existsByEmail(email);
         verify(userRepository, never()).save(any(User.class));
     }
 
     @Test
     void shouldThrowExceptionWhenEmailFormatIsInvalid() {
-
-        // Arrange
-        String name = "Test User";
-        String email = "invalid-email";
-        String password = "password123";
-
-        // Act & Assert
         assertThrows(IllegalArgumentException.class, () ->
-                authService.register(name, email, password)
+                authService.register("Test User", "invalid-email", "password123")
         );
-
         verify(userRepository, never()).save(any(User.class));
     }
 
     @Test
     void shouldThrowExceptionWhenNameIsBlank() {
-
-        // Arrange
-        String name = " ";
-        String email = "test@example.com";
-        String password = "password123";
-
-        // Act & Assert
         assertThrows(IllegalArgumentException.class, () ->
-                authService.register(name, email, password)
+                authService.register(" ", "test@example.com", "password123")
         );
-
         verify(userRepository, never()).save(any(User.class));
     }
 
     @Test
     void shouldThrowExceptionWhenPasswordIsBlank() {
-
-        // Arrange
-        String name = "Test User";
-        String email = "test@example.com";
-        String password = " ";
-
-        // Act & Assert
         assertThrows(IllegalArgumentException.class, () ->
-                authService.register(name, email, password)
+                authService.register("Test User", "test@example.com", " ")
         );
-
         verify(userRepository, never()).save(any(User.class));
         verify(passwordEncoder, never()).encode(anyString());
     }
+
     @Test
     void shouldThrowExceptionWhenPasswordIsLessThanEightCharacters() {
-
-        // Arrange
-        String name = "Test User";
-        String email = "test@example.com";
-        String password = "abc123";
-
-        // Act & Assert
         assertThrows(IllegalArgumentException.class, () ->
-                authService.register(name, email, password)
+                authService.register("Test User", "test@example.com", "abc123")
         );
-
         verify(userRepository, never()).save(any(User.class));
         verify(passwordEncoder, never()).encode(anyString());
     }
 
+    @Test
+    void shouldReturnJwtTokenWhenLoginCredentialsAreValid() {
+        User user = new User();
+        user.setEmail("test@gmail.com");
+        user.setPassword("encodedPassword");
+        user.setRole(Role.USER);
+
+        when(userRepository.findByEmail("test@gmail.com")).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("password123", "encodedPassword")).thenReturn(true);
+        when(jwtService.generateToken(user)).thenReturn("jwt-token-123");
+
+        String token = authService.login("test@gmail.com", "password123");
+
+        assertEquals("jwt-token-123", token);
+        verify(jwtService).generateToken(user);
+    }
+
+    @Test
+    void shouldThrowExceptionWhenLoginEmailIsNotFound() {
+        when(userRepository.findByEmail("missing@gmail.com")).thenReturn(Optional.empty());
+
+        assertThrows(IllegalArgumentException.class, () ->
+                authService.login("missing@gmail.com", "password123")
+        );
+        verify(jwtService, never()).generateToken(any());
+    }
+
+    @Test
+    void shouldThrowExceptionWhenLoginPasswordDoesNotMatch() {
+        User user = new User();
+        user.setEmail("test@gmail.com");
+        user.setPassword("encodedPassword");
+
+        when(userRepository.findByEmail("test@gmail.com")).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("wrongPassword", "encodedPassword")).thenReturn(false);
+
+        assertThrows(IllegalArgumentException.class, () ->
+                authService.login("test@gmail.com", "wrongPassword")
+        );
+        verify(jwtService, never()).generateToken(any());
+    }
 }
