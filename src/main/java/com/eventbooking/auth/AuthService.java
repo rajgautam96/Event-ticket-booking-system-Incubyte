@@ -37,7 +37,10 @@ public class AuthService {
         // Validate password
         if (password == null || password.isBlank()) {
             throw new IllegalArgumentException("Password cannot be blank");
+        }if (password.length() < 8) {
+            throw new IllegalArgumentException("Password must be at least 8 characters long");
         }
+
 
         User user = new User();
         user.setName(name);
