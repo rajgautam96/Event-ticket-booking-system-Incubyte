@@ -1,0 +1,59 @@
+
+package com.eventbooking.auth;
+
+import com.eventbooking.user.User;
+import com.eventbooking.user.UserRepository;
+import com.eventbooking.user.Role;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class AuthServiceTest {
+
+    @Mock
+    private UserRepository userRepository;
+
+    @Mock
+    private PasswordEncoder passwordEncoder;
+
+    @InjectMocks
+    private AuthService authService;
+
+    @Test
+    void shouldRegisterUserWhenValidDetailsAreProvided() {
+
+        // Arrange
+        String name = "Test User";
+        String email = "test@gmail.com";
+        String password = "password123";
+
+        when(userRepository.existsByEmail(email)).thenReturn(false);
+
+        when(passwordEncoder.encode(password))
+                .thenReturn("encodedPassword");
+
+        when(userRepository.save(any(User.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        // Act
+        User registeredUser =
+                authService.register(name, email, password);
+
+        // Assert
+        assertNotNull(registeredUser);
+        assertEquals(name, registeredUser.getName());
+        assertEquals(email, registeredUser.getEmail());
+        assertEquals("encodedPassword", registeredUser.getPassword());
+        assertEquals(Role.USER, registeredUser.getRole());
+
+        verify(userRepository).save(any(User.class));
+    }
+}
