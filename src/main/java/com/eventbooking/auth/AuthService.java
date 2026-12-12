@@ -34,6 +34,10 @@ public class AuthService {
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("Name cannot be blank");
         }
+        // Validate password
+        if (password == null || password.isBlank()) {
+            throw new IllegalArgumentException("Password cannot be blank");
+        }
 
         User user = new User();
         user.setName(name);
