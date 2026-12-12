@@ -35,7 +35,6 @@ class AuthServiceTest {
         String email = "test@gmail.com";
         String password = "password123";
 
-        when(userRepository.existsByEmail(email)).thenReturn(false);
 
         when(passwordEncoder.encode(password))
                 .thenReturn("encodedPassword");
@@ -56,4 +55,24 @@ class AuthServiceTest {
 
         verify(userRepository).save(any(User.class));
     }
+
+    @Test
+    void shouldThrowExceptionWhenEmailAlreadyExists() {
+
+        // Arrange
+        String name = "Another User";
+        String email = "test@gmail.com";
+        String password = "password123";
+
+        when(userRepository.existsByEmail(email)).thenReturn(true);
+
+        // Act & Assert
+        assertThrows(IllegalArgumentException.class, () ->
+                authService.register(name, email, password)
+        );
+
+        verify(userRepository).existsByEmail(email);
+        verify(userRepository, never()).save(any(User.class));
+    }
+
 }
