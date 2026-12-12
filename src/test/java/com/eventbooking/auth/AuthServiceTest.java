@@ -123,5 +123,21 @@ class AuthServiceTest {
         verify(userRepository, never()).save(any(User.class));
         verify(passwordEncoder, never()).encode(anyString());
     }
+    @Test
+    void shouldThrowExceptionWhenPasswordIsLessThanEightCharacters() {
+
+        // Arrange
+        String name = "Test User";
+        String email = "test@example.com";
+        String password = "abc123";
+
+        // Act & Assert
+        assertThrows(IllegalArgumentException.class, () ->
+                authService.register(name, email, password)
+        );
+
+        verify(userRepository, never()).save(any(User.class));
+        verify(passwordEncoder, never()).encode(anyString());
+    }
 
 }
