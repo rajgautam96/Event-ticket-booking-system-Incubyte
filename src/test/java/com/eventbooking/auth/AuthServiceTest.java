@@ -91,5 +91,19 @@ class AuthServiceTest {
         verify(userRepository, never()).save(any(User.class));
     }
 
+    @Test
+    void shouldThrowExceptionWhenNameIsBlank() {
 
+        // Arrange
+        String name = " ";
+        String email = "test@example.com";
+        String password = "password123";
+
+        // Act & Assert
+        assertThrows(IllegalArgumentException.class, () ->
+                authService.register(name, email, password)
+        );
+
+        verify(userRepository, never()).save(any(User.class));
+    }
 }
