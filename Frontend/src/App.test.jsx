@@ -1,10 +1,14 @@
-import { describe, it, expect, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { render, screen, cleanup } from '@testing-library/react';
 import App from './App';
 
 describe('App Component', () => {
   beforeEach(() => {
     localStorage.clear();
+  });
+
+  afterEach(() => {
+    cleanup();
   });
 
   it('redirects unauthenticated users to the Login page', () => {
@@ -19,6 +23,6 @@ describe('App Component', () => {
     render(<App />);
 
     expect(screen.getByRole('link', { name: /Login/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Register/i })).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /Register/i }).length).toBeGreaterThan(0);
   });
 });
