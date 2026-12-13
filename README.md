@@ -5,6 +5,10 @@ A full-stack Event Ticket Booking System built using **Test-Driven Development (
 > **Tech Stack Note:** Built using **Java 21 + Spring Boot + Spring Data JPA + MySQL** on the backend (as permitted via assessment email clarification) and **React + Vite + Tailwind CSS** on the frontend.
 
 ---
+## Live Demo
+- **Live Application:** https://event-ticket-booking-system-incubyte.netlify.app
+- **Demo Admin Credentials:** `admin@eventbooking.com` / `admin123`
+---
 
 ## Features & Business Rules
 
