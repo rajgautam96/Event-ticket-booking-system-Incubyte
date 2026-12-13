@@ -9,5 +9,4 @@ public class EventTicketBookingApplication {
     public static void main(String[] args) {
         SpringApplication.run(EventTicketBookingApplication.class, args);
     }
-
 }
